@@ -1,0 +1,17 @@
+requests
+tenacity
+python-dotenv
+pandas
+numpy
+psycopg2-binary
+SQLAlchemy>=2.0
+scikit-learn
+statsmodels
+prophet
+xgboost
+shap
+ruptures
+streamlit
+plotly
+pytest
+jupyter
