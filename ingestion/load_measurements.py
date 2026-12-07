@@ -7,6 +7,7 @@ Usage:
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from ingestion.bulk import upsert
 
 import requests
 from sqlalchemy import text
@@ -21,6 +22,7 @@ DEFAULT_START = datetime(2024, 10, 1, tzinfo=timezone.utc)
 WINDOW = timedelta(days=60)   # small windows = shallow pages = no timeouts
 PAGE_LIMIT = 1000
 SLEEP = 1.1                   # stays under ~60 req/min
+MEAS_COLS = ["station_id", "parameter", "ts", "value", "unit"]
 FULL = "--full" in sys.argv
 
 UPSERT = text("""
@@ -160,7 +162,8 @@ def main():
                     batch = to_rows(results, station_id, parameter)
                     if batch:
                         with engine.begin() as conn:
-                            conn.execute(UPSERT, batch)
+                            upsert(conn, "measurements", MEAS_COLS, batch,
+                                   ["station_id", "parameter", "ts"], ["value", "unit"])
                     count += len(batch)
                     cursor = window_end
 

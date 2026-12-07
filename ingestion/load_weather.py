@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 from sqlalchemy import text
+from ingestion.bulk import upsert
 
 from ingestion.db import get_engine
 
@@ -23,7 +24,12 @@ RENAME = {
     "surface_pressure": "pressure_hpa",
     "precipitation": "precipitation_mm",
     "boundary_layer_height": "boundary_layer_m",
+    
 }
+WEATHER_COLS = [
+    "station_id", "ts", "temperature_c", "humidity_pct", "wind_speed_ms",
+    "wind_dir_deg", "pressure_hpa", "precipitation_mm", "boundary_layer_m", "source",
+]
 
 UPSERT = text("""
     INSERT INTO weather (station_id, ts, temperature_c, humidity_pct, wind_speed_ms,
@@ -90,11 +96,13 @@ def main():
             continue
 
         df["station_id"] = station_id
+        df["source"] = "open-meteo"
         df = df.astype(object).where(df.notna(), None)
         rows = df.to_dict("records")
         if rows:
             with engine.begin() as conn:
-                conn.execute(UPSERT, rows)
+                upsert(conn, "weather", WEATHER_COLS, rows,
+                       ["station_id", "ts"], WEATHER_COLS[2:])
         total += len(rows)
         print(f"[{name}] {len(rows)} rows (from {start})")
 

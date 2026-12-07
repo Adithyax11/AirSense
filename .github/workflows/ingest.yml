@@ -5,6 +5,10 @@ on:
     - cron: "30 */6 * * *"   # every 6 hours (UTC)
   workflow_dispatch: {}       # run manually from the Actions tab
 
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
