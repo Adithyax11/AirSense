@@ -12,7 +12,7 @@ QUERIES = {
     "weather": "select count(*) as n, min(ts) as first_ts, max(ts) as last_ts, "
                "count(boundary_layer_m) as blh_rows from weather",
     "recent ingestion runs": (
-        "select run_id, job, status, rows_upserted, started_at "
+        "select run_id, job, status, rows_upserted, started_at, left(notes, 300) as notes "
         "from ingestion_log order by run_id desc limit 5"
     ),
 }

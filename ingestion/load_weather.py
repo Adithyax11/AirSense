@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import requests
+import time
 from sqlalchemy import text
 from ingestion.bulk import upsert
 
@@ -48,16 +49,28 @@ UPSERT = text("""
 """)
 
 
-def fetch(lat, lon, start, end):
-    r = requests.get(URL, params={
-        "latitude": lat, "longitude": lon,
-        "start_date": start.isoformat(), "end_date": end.isoformat(),
-        "hourly": ",".join(HOURLY),
-        "wind_speed_unit": "ms",
-        "timezone": "UTC",
-    }, timeout=60)
-    if r.status_code >= 400:
-        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:300]}")
+def fetch(lat, lon, start, end, attempts=5):
+    for attempt in range(1, attempts + 1):
+        try:
+            r = requests.get(URL, params={
+                "latitude": lat, "longitude": lon,
+                "start_date": start.isoformat(), "end_date": end.isoformat(),
+                "hourly": ",".join(HOURLY),
+                "wind_speed_unit": "ms",
+                "timezone": "UTC",
+            }, timeout=120)
+        except requests.RequestException:
+            time.sleep(5 * attempt)
+            continue
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(10 * attempt)   # rate limited or server hiccup: back off, retry
+            continue
+        if r.status_code >= 400:
+            raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:300]}")
+        break
+    else:
+        raise RuntimeError(f"Open-Meteo: gave up after {attempts} attempts")
+
     h = r.json()["hourly"]
     df = pd.DataFrame(h).rename(columns=RENAME)
     df["ts"] = pd.to_datetime(df["time"], utc=True)
@@ -105,6 +118,7 @@ def main():
                        ["station_id", "ts"], WEATHER_COLS[2:])
         total += len(rows)
         print(f"[{name}] {len(rows)} rows (from {start})")
+        time.sleep(1)  # be polite: small pause between stations
 
     with engine.begin() as conn:
         conn.execute(
