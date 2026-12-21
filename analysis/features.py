@@ -3,7 +3,8 @@ import numpy as np
 import pandas as pd
 
 # Main Diwali day. Verify against an official calendar before publishing.
-DIWALI = pd.to_datetime(["2025-10-20", "2026-11-08"])
+DIWALI = pd.to_datetime(["2018-11-07", "2019-10-27", "2020-11-14", "2021-11-04",
+                         "2022-10-24", "2025-10-20", "2026-11-08"])
 
 WEATHER = ["temp_c", "humidity_pct", "wind_speed_ms", "pressure_hpa", "precip_mm",
            "blh_mean_m", "blh_max_m", "wind_dir_sin", "wind_dir_cos"]

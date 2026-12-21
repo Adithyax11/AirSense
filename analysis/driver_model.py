@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from analysis.features import CALENDAR, FEATURES, add_features
+from analysis.features import CALENDAR, FEATURES, WEATHER, add_features
 
 ROOT = Path(__file__).resolve().parent.parent
 SPLIT = pd.Timestamp("2026-09-01")       # train: before this date, test: from this date
@@ -48,6 +48,22 @@ def main():
     results["calendar + weather"] = metrics(test["log_pm25"], model.predict(test[FEATURES]))
     print("\nHeld-out scores (MAE / RMSE in ug/m3, R2 on log scale):")
     print(pd.DataFrame(results).T.round(2).to_string())
+        # 1b) anomaly check: does weather explain deviations from the usual level for the month?
+    month_mean = train.groupby("month")["log_pm25"].mean()
+    tr = train.assign(anom=train["log_pm25"] - train["month"].map(month_mean))
+    te = test.assign(anom=test["log_pm25"] - test["month"].map(month_mean))
+    anom_model = xgb.XGBRegressor(**PARAMS).fit(tr[WEATHER], tr["anom"])
+    pred = anom_model.predict(te[WEATHER])
+    skill = 1 - ((te["anom"] - pred) ** 2).sum() / (te["anom"] ** 2).sum()
+    corr = np.corrcoef(te["anom"], pred)[0, 1]
+    print("\nWeather-only anomaly model, test period:")
+    print(f"  mean actual deviation from the training month average = {te['anom'].mean():.2f} (log units)")
+    print(f"  skill vs month average = {skill:.3f}  (0 = no better, 1 = perfect)")
+    print(f"  correlation of predicted vs actual deviation = {corr:.2f}")
+    contrib = anom_model.get_booster().predict(xgb.DMatrix(te[WEATHER]), pred_contribs=True)
+    a_imp = pd.Series(np.abs(contrib[:, :-1]).mean(axis=0), index=WEATHER).sort_values(ascending=False)
+    print("  weather importance for the deviation (mean |SHAP|, log units):")
+    print(a_imp.round(3).to_string())
 
     # 2) exact TreeSHAP from XGBoost itself; the last column is the base value
     contrib = model.get_booster().predict(xgb.DMatrix(df[FEATURES]), pred_contribs=True)
