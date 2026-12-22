@@ -18,5 +18,23 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    container_name: airsense-app
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

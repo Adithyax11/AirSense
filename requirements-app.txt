@@ -1,0 +1,9 @@
+pandas
+numpy
+scikit-learn
+xgboost-cpu
+SQLAlchemy>=2.0
+pg8000
+python-dotenv
+streamlit
+plotly
