@@ -8,14 +8,16 @@ PM2.5 forecasting and driver analysis for 20 monitoring stations in Delhi-NCR.
 
 ```mermaid
 flowchart LR
-    A[OpenAQ PM2.5, NO2] --> C[Ingestion]
-    B[Open-Meteo weather] --> C
-    C --> D[(PostgreSQL)]
-    D --> E[Daily table]
-    E --> F[XGBoost forecast]
-    E --> G[Driver model + SHAP]
-    E --> H[Change-points: PELT, CUSUM]
-    F & G & H --> I[Streamlit dashboard]
+    A["OpenAQ PM2.5 and NO2"] --> C["Ingestion"]
+    B["Open-Meteo weather"] --> C
+    C --> D[("PostgreSQL")]
+    D --> E["Daily table"]
+    E --> F["XGBoost forecast"]
+    E --> G["Driver model and SHAP"]
+    E --> H["Change-points (PELT, CUSUM)"]
+    F --> I["Streamlit dashboard"]
+    G --> I
+    H --> I
     D --> I
 ```
 
